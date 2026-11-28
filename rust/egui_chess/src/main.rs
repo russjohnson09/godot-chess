@@ -38,8 +38,18 @@ impl ChessApp {
         if let Some(from) = self.selected {
             // Clicking a legal destination makes the move.
             if self.legal_targets.contains(&square) {
+                let promotion = if self.board.piece_on(from) == Some(Piece::Pawn)
+                    && matches!(
+                        (self.board.color_on(from), square.get_rank().to_index()),
+                        (Some(Color::White), 7) | (Some(Color::Black), 0)
+                    )
+                {
+                    Some(Piece::Queen)
+                } else {
+                    None
+                };
                 // Default promotion choice: queen.
-                let chess_move = ChessMove::new(from, square, Some(Piece::Queen));
+                let chess_move = ChessMove::new(from, square, promotion);
                 self.board = self.board.make_move_new(chess_move);
                 self.clear_selection();
                 return;
