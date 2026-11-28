@@ -1,97 +1,153 @@
+use chess::{
+    Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square,
+};
 use eframe::egui;
 
-fn main() -> eframe::Result {
+fn main() -> eframe::Result<()> {
+    let options = eframe::NativeOptions::default();
     eframe::run_native(
-        "egui Chessboard",
-        eframe::NativeOptions::default(),
+        "Rust Chess",
+        options,
         Box::new(|_cc| Ok(Box::new(ChessApp::default()))),
     )
 }
 
 struct ChessApp {
-    board: [[Option<char>; 8]; 8],
+    board: Board,
+    selected: Option<Square>,
+    legal_targets: Vec<Square>,
 }
 
 impl Default for ChessApp {
     fn default() -> Self {
         Self {
-            board: [
-                [Some('r'), Some('n'), Some('b'), Some('q'),
-                 Some('k'), Some('b'), Some('n'), Some('r')],
-                [Some('p'); 8],
-                [None; 8],
-                [None; 8],
-                [None; 8],
-                [None; 8],
-                [Some('P'); 8],
-                [Some('R'), Some('N'), Some('B'), Some('Q'),
-                 Some('K'), Some('B'), Some('N'), Some('R')],
-            ],
+            board: Board::default(),
+            selected: None,
+            legal_targets: Vec::new(),
         }
     }
 }
 
-impl eframe::App for ChessApp {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("Chessboard");
+impl ChessApp {
+    fn clear_selection(&mut self) {
+        self.selected = None;
+        self.legal_targets.clear();
+    }
 
-            if let Some((row, col)) = draw_chessboard(ui, &self.board) {
-                ui.label(format!("Clicked row {row}, column {col}"));
+    fn click_square(&mut self, square: Square) {
+        if let Some(from) = self.selected {
+            // Clicking a legal destination makes the move.
+            if self.legal_targets.contains(&square) {
+                // Default promotion choice: queen.
+                let chess_move = ChessMove::new(from, square, Some(Piece::Queen));
+                self.board = self.board.make_move_new(chess_move);
+                self.clear_selection();
+                return;
+            }
+
+            // Clicking another piece selects it if it's the side to move.
+            if self.board.color_on(square) == Some(self.board.side_to_move()) {
+                self.select(square);
+            } else {
+                self.clear_selection();
+            }
+        } else if self.board.color_on(square) == Some(self.board.side_to_move()) {
+            self.select(square);
+        }
+    }
+
+    fn select(&mut self, square: Square) {
+        self.selected = Some(square);
+        self.legal_targets = MoveGen::new_legal(&self.board)
+            .filter(|mv| mv.get_source() == square)
+            .map(|mv| mv.get_dest())
+            .collect();
+    }
+}
+
+impl eframe::App for ChessApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.heading("Rust Chess");
+
+            let status = match self.board.status() {
+                BoardStatus::Ongoing => match self.board.side_to_move() {
+                    Color::White => "White to move",
+                    Color::Black => "Black to move",
+                },
+                BoardStatus::Checkmate => "Checkmate",
+                BoardStatus::Stalemate => "Draw by stalemate",
+            };
+            ui.label(status);
+
+            ui.add_space(8.0);
+
+            egui::Grid::new("chessboard")
+                .spacing([0.0, 0.0])
+                .show(ui, |ui| {
+                    // Display rank 8 at the top and rank 1 at the bottom.
+                    for rank_index in (0..8).rev() {
+                        for file_index in 0..8 {
+                            let square = Square::make_square(
+                                chess::Rank::from_index(rank_index),
+                                chess::File::from_index(file_index),
+                            );
+
+                            let piece_text = self
+                                .board
+                                .piece_on(square)
+                                .map(|piece| piece_symbol(piece, self.board.color_on(square).unwrap()))
+                                .unwrap_or(" ");
+
+                            let is_light = (rank_index + file_index) % 2 == 1;
+                            let mut color = if is_light {
+                                egui::Color32::from_rgb(238, 238, 210)
+                            } else {
+                                egui::Color32::from_rgb(118, 150, 86)
+                            };
+
+                            if self.selected == Some(square) {
+                                color = egui::Color32::from_rgb(246, 246, 105);
+                            } else if self.legal_targets.contains(&square) {
+                                color = egui::Color32::from_rgb(170, 210, 100);
+                            }
+
+                            let button = egui::Button::new(
+                                egui::RichText::new(piece_text).size(34.0),
+                            )
+                            .fill(color)
+                            .min_size(egui::vec2(52.0, 52.0));
+
+                            if ui.add(button).clicked() {
+                                self.click_square(square);
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
+
+            ui.add_space(8.0);
+            if ui.button("New game").clicked() {
+                self.board = Board::default();
+                self.clear_selection();
             }
         });
     }
 }
 
-// Paste the draw_chessboard function here.
-
-use egui::{Color32, FontId, Sense, Vec2};
-
-fn draw_chessboard(ui: &mut egui::Ui, board: &[[Option<char>; 8]; 8]) -> Option<(usize, usize)> {
-    let side = 480.0;
-    let square = side / 8.0;
-
-    let (rect, response) =
-        ui.allocate_exact_size(Vec2::splat(side), Sense::click());
-
-    let painter = ui.painter_at(rect);
-
-    for row in 0..8 {
-        for col in 0..8 {
-            let x = rect.left() + col as f32 * square;
-            let y = rect.top() + row as f32 * square;
-
-            let square_rect = egui::Rect::from_min_size(
-                egui::pos2(x, y),
-                Vec2::splat(square),
-            );
-
-            let color = if (row + col) % 2 == 0 {
-                Color32::from_rgb(240, 217, 181)
-            } else {
-                Color32::from_rgb(181, 136, 99)
-            };
-
-            painter.rect_filled(square_rect, 0.0, color);
-
-            if let Some(piece) = board[row][col] {
-                painter.text(
-                    square_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    piece,
-                    FontId::proportional(square * 0.75),
-                    Color32::BLACK,
-                );
-            }
-        }
+fn piece_symbol(piece: Piece, color: Color) -> &'static str {
+    match (color, piece) {
+        (Color::White, Piece::King) => "♔",
+        (Color::White, Piece::Queen) => "♕",
+        (Color::White, Piece::Rook) => "♖",
+        (Color::White, Piece::Bishop) => "♗",
+        (Color::White, Piece::Knight) => "♘",
+        (Color::White, Piece::Pawn) => "♙",
+        (Color::Black, Piece::King) => "♚",
+        (Color::Black, Piece::Queen) => "♛",
+        (Color::Black, Piece::Rook) => "♜",
+        (Color::Black, Piece::Bishop) => "♝",
+        (Color::Black, Piece::Knight) => "♞",
+        (Color::Black, Piece::Pawn) => "♟",
     }
-
-    response
-        .interact_pointer_pos()
-        .filter(|_| response.clicked())
-        .map(|pos| {
-            let col = ((pos.x - rect.left()) / square) as usize;
-            let row = ((pos.y - rect.top()) / square) as usize;
-            (row.min(7), col.min(7))
-        })
 }
