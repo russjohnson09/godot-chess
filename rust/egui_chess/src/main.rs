@@ -1,6 +1,4 @@
-use chess::{
-    Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square,
-};
+use chess::{Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square};
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
@@ -42,8 +40,7 @@ impl ChessApp {
                     && matches!(
                         (self.board.color_on(from), square.get_rank().to_index()),
                         (Some(Color::White), 7) | (Some(Color::Black), 0)
-                    )
-                {
+                    ) {
                     Some(Piece::Queen)
                 } else {
                     None
@@ -106,7 +103,9 @@ impl eframe::App for ChessApp {
                             let piece_text = self
                                 .board
                                 .piece_on(square)
-                                .map(|piece| piece_symbol(piece, self.board.color_on(square).unwrap()))
+                                .map(|piece| {
+                                    piece_symbol(piece, self.board.color_on(square).unwrap())
+                                })
                                 .unwrap_or(" ");
 
                             let is_light = (rank_index + file_index) % 2 == 1;
@@ -122,11 +121,10 @@ impl eframe::App for ChessApp {
                                 color = egui::Color32::from_rgb(170, 210, 100);
                             }
 
-                            let button = egui::Button::new(
-                                egui::RichText::new(piece_text).size(34.0),
-                            )
-                            .fill(color)
-                            .min_size(egui::vec2(52.0, 52.0));
+                            let button =
+                                egui::Button::new(egui::RichText::new(piece_text).size(34.0))
+                                    .fill(color)
+                                    .min_size(egui::vec2(52.0, 52.0));
 
                             if ui.add(button).clicked() {
                                 self.click_square(square);
