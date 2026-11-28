@@ -8,9 +8,27 @@ fn main() -> eframe::Result {
     )
 }
 
-#[derive(Default)]
 struct ChessApp {
     board: [[Option<char>; 8]; 8],
+}
+
+impl Default for ChessApp {
+    fn default() -> Self {
+        Self {
+            board: [
+                [Some('r'), Some('n'), Some('b'), Some('q'),
+                 Some('k'), Some('b'), Some('n'), Some('r')],
+                [Some('p'); 8],
+                [None; 8],
+                [None; 8],
+                [None; 8],
+                [None; 8],
+                [Some('P'); 8],
+                [Some('R'), Some('N'), Some('B'), Some('Q'),
+                 Some('K'), Some('B'), Some('N'), Some('R')],
+            ],
+        }
+    }
 }
 
 impl eframe::App for ChessApp {
