@@ -136,7 +136,7 @@ impl eframe::App for ChessApp {
 
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::central_panel(ui.style()).fill(egui::Color32::RED))
+            .frame(egui::Frame::central_panel(ui.style()).fill(egui::Color32::WHITE))
             .show(ui, |ui| {
             ui.heading("Rust Chess");
 
@@ -185,7 +185,7 @@ impl eframe::App for ChessApp {
                             }
 
                             let button =
-                                egui::Button::new(egui::RichText::new(piece_text).size(34.0))
+                                egui::Button::new(egui::RichText::new(piece_text).size(34.0).color(egui::Color32::BLACK))
                                     .fill(color)
                                     .min_size(egui::vec2(52.0, 52.0));
 
