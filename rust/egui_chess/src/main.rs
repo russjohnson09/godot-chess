@@ -135,7 +135,9 @@ impl eframe::App for ChessApp {
         }
 
 
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::central_panel(ui.style()).fill(egui::Color32::RED))
+            .show(ui, |ui| {
             ui.heading("Rust Chess");
 
             let status = match self.board.status() {
