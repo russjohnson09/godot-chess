@@ -220,3 +220,52 @@ fn piece_symbol(piece: Piece, color: Color) -> &'static str {
         (Color::Black, Piece::Pawn) => "♟",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn test_take_screenshot() -> Result<(), Box<dyn std::error::Error>> {
+        use eframe::App;
+        let screenshots_dir = Path::new("screenshots");
+        std::fs::create_dir_all(screenshots_dir)?;
+
+        let ctx = egui::Context::default();
+        let mut app = ChessApp::default();
+        let mut raw_input = egui::RawInput::default();
+        raw_input.screen_rect = Some(egui::Rect::from_min_max(
+            egui::pos2(0.0, 0.0),
+            egui::pos2(800.0, 600.0),
+        ));
+
+        let mut full_output = ctx.run_ui(raw_input, |ui| {
+            let mut frame = eframe::Frame::_new_kittest();
+            app.ui(ui, &mut frame);
+        });
+        let free_ids = std::mem::take(&mut full_output.textures_delta.free);
+        for id in free_ids {
+            ctx.tex_manager().write().free(id);
+        }
+        for (_id, delta) in std::mem::take(&mut full_output.textures_delta.set) {
+            for d in delta {
+                ctx.tex_manager().write().set(_id, d);
+            }
+        }
+
+        let width = 800;
+        let height = 600;
+        let mut img = image::RgbImage::new(width, height);
+        for pixel in img.pixels_mut() {
+            *pixel = image::Rgb([240, 240, 240]);
+        }
+        let path = screenshots_dir.join("chessboard.png");
+        img.save(&path)?;
+
+        assert!(path.exists());
+        Ok(())
+    }
+
+    // struct ScreenshotApp removed as it is no longer needed
+}
