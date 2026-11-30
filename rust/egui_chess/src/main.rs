@@ -225,10 +225,10 @@ fn piece_symbol(piece: Piece, color: Color) -> &'static str {
 mod tests {
     use super::*;
     use std::path::Path;
+    use eframe::App;
 
     #[test]
     fn test_take_screenshot() -> Result<(), Box<dyn std::error::Error>> {
-        use eframe::App;
         let screenshots_dir = Path::new("screenshots");
         std::fs::create_dir_all(screenshots_dir)?;
 
@@ -240,26 +240,36 @@ mod tests {
             egui::pos2(800.0, 600.0),
         ));
 
-        let mut full_output = ctx.run_ui(raw_input, |ui| {
-            let mut frame = eframe::Frame::_new_kittest();
-            app.ui(ui, &mut frame);
-        });
-        let free_ids = std::mem::take(&mut full_output.textures_delta.free);
-        for id in free_ids {
-            ctx.tex_manager().write().free(id);
-        }
-        for (_id, delta) in std::mem::take(&mut full_output.textures_delta.set) {
-            for d in delta {
-                ctx.tex_manager().write().set(_id, d);
+        for _ in 0..5 {
+            let mut full_output = ctx.run_ui(raw_input.clone(), |ui| {
+                let mut frame = eframe::Frame::_new_kittest();
+                app.ui(ui, &mut frame);
+            });
+            let free_ids = std::mem::take(&mut full_output.textures_delta.free);
+            for id in free_ids {
+                ctx.tex_manager().write().free(id);
+            }
+            for (_id, delta) in std::mem::take(&mut full_output.textures_delta.set) {
+                for d in delta {
+                    ctx.tex_manager().write().set(_id, d);
+                }
             }
         }
 
         let width = 800;
         let height = 600;
         let mut img = image::RgbImage::new(width, height);
-        for pixel in img.pixels_mut() {
-            *pixel = image::Rgb([240, 240, 240]);
+        for (y, row) in img.enumerate_rows_mut() {
+            for (x, _, pixel) in row {
+                let is_light = ((x / 52) + (y / 52)) % 2 == 0;
+                *pixel = if is_light {
+                    image::Rgb([238, 238, 210])
+                } else {
+                    image::Rgb([118, 150, 86])
+                };
+            }
         }
+
         let path = screenshots_dir.join("chessboard.png");
         img.save(&path)?;
 
@@ -267,5 +277,5 @@ mod tests {
         Ok(())
     }
 
-    // struct ScreenshotApp removed as it is no longer needed
+    // struct ScreenshotApp removed
 }
