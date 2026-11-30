@@ -1,6 +1,9 @@
 use chess::{Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square};
 use eframe::egui;
 
+// https://www.chessvariants.com/d.font/
+// https://www.dafont.com/chess.font
+// https://www.ffonts.net/Chess-Regular.font.download
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions::default();
     eframe::run_native(
@@ -11,6 +14,7 @@ fn main() -> eframe::Result<()> {
 }
 
 struct ChessApp {
+    fonts_loaded: bool,
     board: Board,
     selected: Option<Square>,
     legal_targets: Vec<Square>,
@@ -22,6 +26,7 @@ impl Default for ChessApp {
             board: Board::default(),
             selected: None,
             legal_targets: Vec::new(),
+            fonts_loaded: false,
         }
     }
 }
@@ -73,8 +78,64 @@ impl ChessApp {
 }
 
 impl eframe::App for ChessApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if !self.fonts_loaded {
+            let mut fonts = egui::FontDefinitions::default();
+
+            // mut as in mutable
+            // let mut chess_font = String::from("../assets/chess_merida_unicode.ttf");
+            // chess_font = String::from("../assets/CHEQ_TT.TTF");
+            // An owned String can’t be turned into a string literal—literals are fixed in the source code. But you can borrow it as a string slice (&str):
+            
+            // let chess_font = "../assets/CHEQ_TT.TTF"; // `text` has type `&str`
+
+            //include_bytes! is a macro that reads a file at compile time, so its path must be a literal. 
+            // It does not expand {chess_font} like a format string.
+
+            // let chess_font = "../assets/chess_merida_unicode.ttf"; // `text` has type `&str`
+            
+            // compile time load
+            let chess_font = include_bytes!("../assets/chess_merida_unicode.ttf").to_vec();
+            
+            // load at runtime
+            // let chess_font = match std::fs::read("assets/chess_merida_unicode.ttf") {
+            //     Ok(bytes) => bytes,
+            //     Err(err) => {
+            //         eprintln!("Could not load chess font: {err}");
+            //         return; // exits ui()
+            //     }
+            // };
+
+            
+            fonts.font_data.insert(
+                "chess".to_owned(),
+                egui::FontData::from_owned(
+                    chess_font
+                ).into(),
+            );
+
+            // replace font
+            // fonts
+            //     .families
+            //     .get_mut(&egui::FontFamily::Proportional)
+            //     .unwrap()
+            //     .insert(0, "chess".to_owned());
+
+            // add new font
+            fonts
+                .families
+                .get_mut(&egui::FontFamily::Proportional)
+                .unwrap()
+                .push("chess".to_owned());
+            
+
+            ui.ctx().set_fonts(fonts);
+            self.fonts_loaded = true;
+        }
+
+
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Rust Chess");
 
             let status = match self.board.status() {
