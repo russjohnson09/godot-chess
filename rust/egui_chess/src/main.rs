@@ -2,6 +2,33 @@ use chess::{Board, BoardStatus, ChessMove, Color, Game, MoveGen, Piece, Square};
 use eframe::egui;
 
 
+use pleco::{
+    bot_prelude::{AlphaBetaSearcher, Searcher},
+    Board as PlecoBoard,
+};
+
+fn choose_pleco_move(chess_board: &chess::Board, depth: u16) -> Option<String> {
+    // The `chess` crate's board string may omit FEN's halfmove/fullmove fields.
+    let fen = chess_board.to_string();
+    let fields: Vec<_> = fen.split_whitespace().collect();
+    let fen = if fields.len() == 4 {
+        format!("{fen} 0 1")
+    } else {
+        fen
+    };
+
+    let pleco_board = PlecoBoard::from_fen(&fen).ok()?;
+
+    // Avoid asking the searcher for a move in a finished position.
+    if pleco_board.generate_moves().is_empty() {
+        return None;
+    }
+
+    let best = AlphaBetaSearcher::best_move(pleco_board, depth);
+    Some(best.stringify())
+}
+
+
 // https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation
 
 // https://github.com/christianytan/fenpix
@@ -47,6 +74,11 @@ impl ChessApp {
     }
 
     fn click_square(&mut self, square: Square) {
+        // TODO player / cpu can be black or white right now player is always white
+        if Color::White != self.board.side_to_move() {
+            println!("not your move");
+            return;
+        }
         // println!("click_square");
         let side_to_move = self.board.side_to_move();
         let color_on = self.board.color_on(square);
@@ -85,6 +117,22 @@ impl ChessApp {
                     println!("{action:?}");
                 }
 
+                // let uci_move = self.choose_move(fen.as_str());
+
+                // println!("{uci_move:?}");
+                // choose_pleco_move
+                if let Some(uci_move) = choose_pleco_move(&self.board, 4) {
+                    println!("Pleco chose: {uci_move}");
+                    // Apply the move to your `chess` crate board here.
+                    let chess_move: ChessMove = uci_move.parse()
+                        .expect("Invalid UCI move");
+
+                    println!("{chess_move:?}");
+                    self.game.make_move(chess_move);
+                    self.board = self.game.current_position();
+                    self.clear_selection();
+                }
+
                 return;
             }
 
@@ -109,6 +157,16 @@ impl ChessApp {
             .filter(|mv| mv.get_source() == square)
             .map(|mv| mv.get_dest())
             .collect();
+    }
+
+    fn choose_move(&mut self, fen: &str) -> Option<String> {
+        println!("choose_move");
+        // pleco is a placeholder
+        // https://sfleischman105.github.io/2017/10/26/creating-a-chess-engine.html
+        let board = pleco::Board::from_fen(fen).ok()?;
+        let moves = board.generate_moves();
+
+        moves.iter().next().map(|mv| mv.stringify())
     }
 
     fn save_game_to_db(

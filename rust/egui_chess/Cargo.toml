@@ -10,6 +10,7 @@ image = "0.25"
 rusqlite = { version = "0.38", features = ["bundled"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
+pleco = "0.5"
 
 [dev-dependencies]
 egui_kittest = { version = "0.37.0", features = ["wgpu", "snapshot"] }
