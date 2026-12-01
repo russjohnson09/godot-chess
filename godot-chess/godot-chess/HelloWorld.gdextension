@@ -4,6 +4,7 @@ compatibility_minimum = 4.1
 reloadable = true
 
 [libraries]
+
 windows.debug.x86_64 =   "res://../../rust/example_extension/target/debug/rust_extension.dll"
 windows.release.x86_64 = "res://../../rust/example_extension/target/debug/rust_extension.dll"
 
