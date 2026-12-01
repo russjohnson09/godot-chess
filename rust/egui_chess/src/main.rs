@@ -1,6 +1,8 @@
 use chess::{Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square};
 use eframe::egui;
 
+// https://github.com/christianytan/fenpix
+
 // https://www.chessvariants.com/d.font/
 // https://www.dafont.com/chess.font
 // https://www.ffonts.net/Chess-Regular.font.download
@@ -38,6 +40,17 @@ impl ChessApp {
     }
 
     fn click_square(&mut self, square: Square) {
+        // println!("click_square");
+        let side_to_move = self.board.side_to_move();
+        let color_on = self.board.color_on(square);
+        println!("click_square: {square} {color_on:?} {side_to_move:?}");
+        // println!("{square:?}");
+        // println!("click_square: {square}");
+        // println!("click_square: {from}");
+        // println!("click_square: {self.selected}");
+
+        // run if self.selected is set, sets the self.selected value to from not by reference
+        // So this only runs after a piece is selected
         if let Some(from) = self.selected {
             // Clicking a legal destination makes the move.
             if self.legal_targets.contains(&square) {
@@ -54,6 +67,9 @@ impl ChessApp {
                 let chess_move = ChessMove::new(from, square, promotion);
                 self.board = self.board.make_move_new(chess_move);
                 self.clear_selection();
+                println!("legal move made");
+                println!("{:?}", board);
+
                 return;
             }
 
@@ -63,8 +79,12 @@ impl ChessApp {
             } else {
                 self.clear_selection();
             }
-        } else if self.board.color_on(square) == Some(self.board.side_to_move()) {
+        } else if color_on == Some(self.board.side_to_move()) {
+            // board.color_on detects the color of the peice on that square.
             self.select(square);
+        } else {
+            println!("not a legal move or peice");
+            // println!("click_square: {from}")
         }
     }
 
