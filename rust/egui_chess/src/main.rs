@@ -19,6 +19,7 @@ fn main() -> eframe::Result<()> {
 }
 
 struct ChessApp {
+    game_uuid: String,
     fonts_loaded: bool,
     board: Board,
     game: Game,
@@ -29,6 +30,7 @@ struct ChessApp {
 impl Default for ChessApp {
     fn default() -> Self {
         Self {
+            game_uuid: uuid::Uuid::new_v4().to_string(),
             board: Board::default(),
             game: Game::new(),
             selected: None,
@@ -112,28 +114,30 @@ impl ChessApp {
     fn save_game_to_db(
         &self,
         db_path: &str,
-    ) -> Result<i64, Box<dyn std::error::Error>> {
+) -> Result<&str, Box<dyn std::error::Error>> {
         let conn = rusqlite::Connection::open(db_path)?;
 
         conn.execute(
             "CREATE TABLE IF NOT EXISTS games (
-                id          INTEGER PRIMARY KEY,
+                id          TEXT PRIMARY KEY NOT NULL,
                 current_fen TEXT NOT NULL,
                 moves_json  TEXT NOT NULL
             )",
             [],
         )?;
 
+        // let id = self.game_uuid;
         // let moves_json = serde_json::to_string(&self.move_history)?;
         let current_fen = self.board.to_string();
         let moves_json = "";
 
         conn.execute(
-            "INSERT INTO games (current_fen, moves_json) VALUES (?1, ?2)",
-            rusqlite::params![current_fen, moves_json],
+            "INSERT INTO games (id, current_fen, moves_json)
+            VALUES (?1, ?2, ?3)",
+            rusqlite::params![self.game_uuid.as_str(), current_fen, moves_json],
         )?;
 
-        Ok(conn.last_insert_rowid())
+        Ok(self.game_uuid.as_str())
     }
 }
 
@@ -268,7 +272,13 @@ impl eframe::App for ChessApp {
                 // self.game = Game::new();
                 // self.board = self.game.current_position();
                 // self.clear_selection();
-                self.save_game_to_db("./games.sqlite");
+                let result = self.save_game_to_db("./games.sqlite");
+                let save_status = Some(match result {
+                    Ok(id) => format!("Game saved: {id}"),
+                    Err(err) => format!("Save failed: {err}"),
+                });
+                // self.save_status 
+                println!("{save_status:?}")
             }
         });
     }
