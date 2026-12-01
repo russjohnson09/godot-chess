@@ -121,7 +121,9 @@ impl ChessApp {
             "CREATE TABLE IF NOT EXISTS games (
                 id          TEXT PRIMARY KEY NOT NULL,
                 current_fen TEXT NOT NULL,
-                moves_json  TEXT NOT NULL
+                moves_json  TEXT NOT NULL,
+                created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )",
             [],
         )?;
@@ -133,7 +135,11 @@ impl ChessApp {
 
         conn.execute(
             "INSERT INTO games (id, current_fen, moves_json)
-            VALUES (?1, ?2, ?3)",
+            VALUES (?1, ?2, ?3)
+                 ON CONFLICT(id) DO UPDATE SET
+                    current_fen = excluded.current_fen,
+                    moves_json  = excluded.moves_json,
+                    updated_at  = CURRENT_TIMESTAMP",
             rusqlite::params![self.game_uuid.as_str(), current_fen, moves_json],
         )?;
 
@@ -277,7 +283,7 @@ impl eframe::App for ChessApp {
                     Ok(id) => format!("Game saved: {id}"),
                     Err(err) => format!("Save failed: {err}"),
                 });
-                // self.save_status 
+                // self.save_status
                 println!("{save_status:?}")
             }
         });
