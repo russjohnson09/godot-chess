@@ -1,5 +1,8 @@
-use chess::{Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square};
+use chess::{Board, BoardStatus, ChessMove, Color, Game, MoveGen, Piece, Square};
 use eframe::egui;
+
+
+// https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation
 
 // https://github.com/christianytan/fenpix
 
@@ -18,6 +21,7 @@ fn main() -> eframe::Result<()> {
 struct ChessApp {
     fonts_loaded: bool,
     board: Board,
+    game: Game,
     selected: Option<Square>,
     legal_targets: Vec<Square>,
 }
@@ -26,6 +30,7 @@ impl Default for ChessApp {
     fn default() -> Self {
         Self {
             board: Board::default(),
+            game: Game::new(),
             selected: None,
             legal_targets: Vec::new(),
             fonts_loaded: false,
@@ -65,10 +70,18 @@ impl ChessApp {
                 };
                 // Default promotion choice: queen.
                 let chess_move = ChessMove::new(from, square, promotion);
-                self.board = self.board.make_move_new(chess_move);
+                self.game.make_move(chess_move);
+                self.board = self.game.current_position();
                 self.clear_selection();
                 println!("legal move made");
-                println!("{:?}", board);
+                // println!("{:?}", self.board);
+                // let fen = format!("{:?}", self.game.current_position());
+                let fen = self.game.current_position().to_string();
+
+                println!("{fen}");
+                for action in self.game.actions() {
+                    println!("{action:?}");
+                }
 
                 return;
             }
@@ -94,6 +107,33 @@ impl ChessApp {
             .filter(|mv| mv.get_source() == square)
             .map(|mv| mv.get_dest())
             .collect();
+    }
+
+    fn save_game_to_db(
+        &self,
+        db_path: &str,
+    ) -> Result<i64, Box<dyn std::error::Error>> {
+        let conn = rusqlite::Connection::open(db_path)?;
+
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS games (
+                id          INTEGER PRIMARY KEY,
+                current_fen TEXT NOT NULL,
+                moves_json  TEXT NOT NULL
+            )",
+            [],
+        )?;
+
+        // let moves_json = serde_json::to_string(&self.move_history)?;
+        let current_fen = self.board.to_string();
+        let moves_json = "";
+
+        conn.execute(
+            "INSERT INTO games (current_fen, moves_json) VALUES (?1, ?2)",
+            rusqlite::params![current_fen, moves_json],
+        )?;
+
+        Ok(conn.last_insert_rowid())
     }
 }
 
@@ -219,8 +259,16 @@ impl eframe::App for ChessApp {
 
             ui.add_space(8.0);
             if ui.button("New game").clicked() {
-                self.board = Board::default();
+                self.game = Game::new();
+                self.board = self.game.current_position();
                 self.clear_selection();
+            }
+
+            if ui.button("Save game").clicked() {
+                // self.game = Game::new();
+                // self.board = self.game.current_position();
+                // self.clear_selection();
+                self.save_game_to_db("./games.sqlite");
             }
         });
     }

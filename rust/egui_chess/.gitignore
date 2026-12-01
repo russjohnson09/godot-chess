@@ -1,2 +1,4 @@
 screenshots
 tests/snapshots
+
+*.sqlite
