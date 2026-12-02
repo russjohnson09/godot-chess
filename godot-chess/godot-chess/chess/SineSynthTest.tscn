@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dcqdqk2gvxauc"]
+
+[ext_resource type="Script" uid="uid://bc4kotwu58rn4" path="res://chess/audio_stream_player.gd" id="1_caxes"]
+
+[node name="SineSynthTest" type="Node2D" unique_id=776938449]
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=944460279]
+script = ExtResource("1_caxes")
