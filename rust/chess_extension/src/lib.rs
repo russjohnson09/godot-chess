@@ -117,4 +117,12 @@ impl ChessSession {
 
         result
     }
+
+    #[func]
+    fn get_side_to_move(&self) -> GString {
+        match self.game.current_position().side_to_move() {
+            chess::Color::White => GString::from("w"),
+            chess::Color::Black => GString::from("b"),
+        }
+    }
 }

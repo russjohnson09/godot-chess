@@ -45,5 +45,10 @@ offset_top = 280.0
 offset_right = 1009.0
 offset_bottom = 345.0
 
+[node name="AITimer" type="Timer" parent="." unique_id=84489073]
+wait_time = 0.5
+autostart = true
+
 [connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
 [connection signal="pressed" from="SaveBtn" to="." method="_on_save_btn_pressed"]
+[connection signal="timeout" from="AITimer" to="." method="_on_ai_timer_timeout"]
