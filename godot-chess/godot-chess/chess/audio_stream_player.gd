@@ -15,7 +15,8 @@ func _ready() -> void:
 	play()
 	playback = get_stream_playback() as AudioStreamGeneratorPlayback
 
-	synth.note_on(69, 1.0) # A4 for one second
+	#synth.note_on(69, 1.0) # A4 for one second
+	synth.note_on(69, 10.0) # A4 for 10 seconds
 
 func _process(_delta: float) -> void:
 	if playback == null:
