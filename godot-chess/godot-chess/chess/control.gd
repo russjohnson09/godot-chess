@@ -3,6 +3,23 @@ extends Control
 
 @onready var grid: GridContainer = $Grid
 
+const TEXTURES := {
+	"k": preload("res://assets/chess/bk.svg"), # black king
+	"q": preload("res://assets/chess/bq.svg"), # black queen
+	"r": preload("res://assets/chess/br.svg"), # black rook
+	"b": preload("res://assets/chess/bb.svg"), # black bishop
+	"n": preload("res://assets/chess/bn.svg"), # black knight
+	"p": preload("res://assets/chess/bp.svg"), # black pawn
+
+	"K": preload("res://assets/chess/wk.svg"), # white king
+	"Q": preload("res://assets/chess/wq.svg"), # white queen
+	"R": preload("res://assets/chess/wr.svg"), # white rook
+	"B": preload("res://assets/chess/wb.svg"), # white bishop
+	"N": preload("res://assets/chess/wn.svg"), # white knight
+	"P": preload("res://assets/chess/wp.svg"), # white pawnhop
+
+}
+
 const PIECES := {
 	"K": "♔", "Q": "♕", "R": "♖", "B": "♗", "N": "♘", "P": "♙",
 	"k": "k", "q": "q", "r": "r", "b": "b", "n": "n", "p": "p",
@@ -32,6 +49,14 @@ func _ready() -> void:
 			square.custom_minimum_size = Vector2(72, 72)
 			square.add_theme_font_size_override("font_size", 40)
 			square.pressed.connect(_on_square_clicked.bind(row, col))
+			
+			var piece_image := TextureRect.new()
+			piece_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			piece_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			piece_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			piece_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			square.add_child(piece_image)
+			
 			grid.add_child(square)
 	_refresh_board()
 
@@ -39,7 +64,17 @@ func _refresh_board() -> void:
 	for row in range(8):
 		for col in range(8):
 			var square: Button = grid.get_child(row * 8 + col)
+			var piece: String = board[row][col]
+			var piece_image: TextureRect = square.get_child(0)
+
 			square.text = PIECES.get(board[row][col], "")
+			if TEXTURES.has(piece):
+				print(piece, TEXTURES[piece])
+				piece_image.texture = TEXTURES[piece]
+				square.text = ""
+			else:
+				piece_image.texture = null
+				
 			var color := Color("#f0d9b5") if (row + col) % 2 == 0 else Color("#b58863")
 			square.add_theme_stylebox_override("normal", _square_style(color))
 
