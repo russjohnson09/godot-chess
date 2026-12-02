@@ -1,7 +1,7 @@
 
 extends Control
 
-@onready var grid: GridContainer = $Grid
+@onready var grid: GridContainer = $MarginContainer/AspectRatioContainer/Grid
 
 var promotion_menu: PopupMenu
 var pending_promotion_move := ""
@@ -87,8 +87,14 @@ func _ready() -> void:
 	for row in range(8):
 		for col in range(8):
 			var square := Button.new()
+			square.custom_minimum_size = Vector2(52, 52)
 			square.custom_minimum_size = Vector2(72, 72)
+
+			square.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			square.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			#square.custom_minimum_size = Vector2(84, 84)
 			square.add_theme_font_size_override("font_size", 40)
+
 			square.pressed.connect(_on_square_clicked.bind(row, col))
 			
 			var piece_image := TextureRect.new()
