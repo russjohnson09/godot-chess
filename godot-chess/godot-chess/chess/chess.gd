@@ -3,6 +3,7 @@ extends Node2D
 #https://github.com/kmar/chess_svg_piece_sets
 
 @onready var label = $Label
+@onready var chess_board = $Control
 var chess_session = ChessSession.new()
 #var chess_session = ClassDB.instantiate("ChessSession")
 
@@ -10,7 +11,8 @@ var db_path := OS.get_user_data_dir().path_join("game.sqlite")
 
 
 func _ready() -> void:
-	
+	chess_board.set_chess_session(chess_session)
+
 	#print(ClassDB.class_exists("ChessSession"))
 	
 	#print(chess_session)

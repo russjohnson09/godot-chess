@@ -6,7 +6,8 @@ cargo test
 
 # Build
 ```
-cargo build
+RUSTFLAGS="-Awarnings" cargo check
+RUSTFLAGS="-Awarnings" cargo build
 ```
 
 For non-windows the build-extensions.yml github action is in use and the resulting artifact produced is downloaded and placed in the release directory.

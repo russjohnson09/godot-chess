@@ -39,6 +39,16 @@ var board := [
 #board := fen_to_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
 
 var selected_square := Vector2i(-1, -1)
+var legal_targets: Array[String] = []
+
+var chess_session: ChessSession
+
+func set_chess_session(session: ChessSession) -> void:
+	chess_session = session
+	
+func _square_name(row: int, col: int) -> String:
+	return char("a".unicode_at(0) + col) + str(8 - row)
+
 
 func _ready() -> void:
 	board = fen_to_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
@@ -85,14 +95,27 @@ func _square_style(color: Color) -> StyleBoxFlat:
 
 func _on_square_clicked(row: int, col: int) -> void:
 	if selected_square.x == -1:
-		if board[row][col] != "":
-			selected_square = Vector2i(row, col)
+		if board[row][col] == "":
+			return
+		selected_square = Vector2i(row, col)
+		legal_targets = chess_session.legal_moves_from(row, col)
+		_refresh_board()
 		return
 
-	var from := selected_square
-	board[row][col] = board[from.x][from.y]
-	board[from.x][from.y] = ""
-	selected_square = Vector2i(-1, -1)
+	var target := _square_name(row, col)
+
+	if target in legal_targets:
+		var from := _square_name(selected_square.x, selected_square.y)
+		chess_session.apply_move(from + target)
+		# Update `board` from Rust's position here.
+	elif board[row][col] != "":
+		# Select the newly clicked piece instead.
+		selected_square = Vector2i(row, col)
+		legal_targets = chess_session.legal_moves_from(row, col)
+	else:
+		selected_square = Vector2i(-1, -1)
+		legal_targets.clear()
+
 	_refresh_board()
 	
 	

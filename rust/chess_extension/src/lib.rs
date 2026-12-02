@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod save;
+pub mod moves;
 
 use godot::prelude::*;
 use chess::{Board, Game, ChessMove};
@@ -77,6 +78,15 @@ impl ChessSession {
         save_game_to_db(self.game_uuid.as_str(), &self.board, path.as_str());
     }
     
+    #[func]
+    fn legal_moves_from(&self, row: i64, col: i64) -> PackedStringArray {
+        let moves = crate::moves::legal_moves_from(&self.board, row as usize, col as usize);
 
-    // Add methods such as make_move() and get_legal_targets() here.
+        let mut result = PackedStringArray::new();
+        for chess_move in moves {
+            result.push(&GString::from(chess_move.as_str()));
+        }
+
+        result
+    }
 }
