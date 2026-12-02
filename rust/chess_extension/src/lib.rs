@@ -23,7 +23,6 @@ struct ChessSession {
     // It lets godot-rust connect your Rust instance to Godot’s object lifecycle and base-class functionality.
     base: Base<RefCounted>,
     game: Game,
-    board: Board,
     game_uuid: String,
 }
 
@@ -31,10 +30,9 @@ struct ChessSession {
 impl IRefCounted for ChessSession {
     fn init(base: Base<RefCounted>) -> Self {
         let game = Game::new();
-        let board = game.current_position();
         let game_uuid = uuid::Uuid::new_v4().to_string();
 
-        Self { base, game, board, game_uuid }
+        Self { base, game, game_uuid }
     }
 }
 
@@ -43,18 +41,19 @@ impl ChessSession {
     #[func]
     fn new_game(&mut self) {
         self.game = Game::new();
-        self.board = self.game.current_position();
         self.game_uuid = uuid::Uuid::new_v4().to_string()
     }
 
     #[func]
     fn get_fen(&self) -> String {
-        self.board.to_string()
+        let board = self.game.current_position();
+        board.to_string()
     }
 
     #[func]
     fn get_move(&self) -> GString {
-        choose_pleco_move(&self.board).map(GString::from)
+        let board = self.game.current_position();
+        choose_pleco_move(&board).map(GString::from)
         .unwrap_or_default()
     }
 
@@ -68,19 +67,19 @@ impl ChessSession {
 
         // println!("{chess_move:?}");
         self.game.make_move(chess_move);
-        self.board = self.game.current_position();
-
     }
 
 
     #[func]
     fn save(&self, path: String) {
-        save_game_to_db(self.game_uuid.as_str(), &self.board, path.as_str());
+        let board = self.game.current_position();
+        save_game_to_db(self.game_uuid.as_str(), &board, path.as_str());
     }
     
     #[func]
     fn legal_moves_from(&self, row: i64, col: i64) -> PackedStringArray {
-        let moves = crate::moves::legal_moves_from(&self.board, row as usize, col as usize);
+        let board = self.game.current_position();
+        let moves = crate::moves::legal_moves_from(&board, row as usize, col as usize);
 
         let mut result = PackedStringArray::new();
         for chess_move in moves {

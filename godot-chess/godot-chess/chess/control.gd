@@ -39,7 +39,10 @@ var board := [
 #board := fen_to_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
 
 var selected_square := Vector2i(-1, -1)
-var legal_targets: Array[String] = []
+#var legal_targets: Array[String] = []
+# PackedStringArray is generally more efficient than an Array[String]
+# It comes at a trade off of fewer convinience functions but that doesn't matter much here.
+var legal_targets: PackedStringArray = PackedStringArray()
 
 var chess_session: ChessSession
 
@@ -51,7 +54,6 @@ func _square_name(row: int, col: int) -> String:
 
 
 func _ready() -> void:
-	board = fen_to_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
 	grid.columns = 8
 	for row in range(8):
 		for col in range(8):
@@ -71,6 +73,8 @@ func _ready() -> void:
 	_refresh_board()
 
 func _refresh_board() -> void:
+	board = fen_to_board("rnbqkbnr/ppPppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
+	board = fen_to_board(chess_session.get_fen())
 	for row in range(8):
 		for col in range(8):
 			var square: Button = grid.get_child(row * 8 + col)
@@ -79,7 +83,7 @@ func _refresh_board() -> void:
 
 			square.text = PIECES.get(board[row][col], "")
 			if TEXTURES.has(piece):
-				print(piece, TEXTURES[piece])
+				#print(piece, TEXTURES[piece])
 				piece_image.texture = TEXTURES[piece]
 				square.text = ""
 			else:
@@ -99,6 +103,8 @@ func _on_square_clicked(row: int, col: int) -> void:
 			return
 		selected_square = Vector2i(row, col)
 		legal_targets = chess_session.legal_moves_from(row, col)
+		print("selected_square", selected_square)
+		print("legal_targets", legal_targets)
 		_refresh_board()
 		return
 
@@ -106,6 +112,7 @@ func _on_square_clicked(row: int, col: int) -> void:
 
 	if target in legal_targets:
 		var from := _square_name(selected_square.x, selected_square.y)
+		print("apply_move ", from, target)
 		chess_session.apply_move(from + target)
 		# Update `board` from Rust's position here.
 	elif board[row][col] != "":
