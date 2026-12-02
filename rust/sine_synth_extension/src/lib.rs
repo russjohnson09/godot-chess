@@ -1,3 +1,7 @@
+mod synth;
+
+use synth::SineSynthCore;
+
 use crossbeam_channel::{bounded, Receiver, Sender};
 use godot::classes::RefCounted;
 use godot::prelude::*;
@@ -112,9 +116,10 @@ impl IRefCounted for SineSynth {
                     }
 
                     // Approximate the time needed to generate one block.
-                    thread::sleep(Duration::from_micros(
-                        (BLOCK_SIZE as f64 / SAMPLE_RATE * 1_000_000.0) as u64,
-                    ));
+                    // thread::sleep(Duration::from_micros(
+                    //     (BLOCK_SIZE as f64 / SAMPLE_RATE * 1_000_000.0) as u64,
+                    // ));
+
                 }
             })
             .expect("failed to start sine synth thread");
