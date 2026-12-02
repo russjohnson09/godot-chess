@@ -50,7 +50,11 @@ func set_chess_session(session: ChessSession) -> void:
 	chess_session = session
 #	set fen to position that allows castling
 	var castle_fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
-	chess_session.set_fen(castle_fen)
+	var ladders_mate = "r6r/8/8/8/7k/8/5R2/2K3R1 w - - 0 1"
+	var pawn_promotion = "7k/P7/8/8/8/8/8/7K w - - 0 1"
+	var en_passant = "7k/8/8/3pP3/8/8/8/7K w - d6 0 1"
+	
+	chess_session.set_fen(en_passant)
 	_refresh_board()
 	
 func _square_name(row: int, col: int) -> String:
@@ -130,8 +134,13 @@ func _on_square_clicked(row: int, col: int) -> void:
 
 	if target in legal_targets:
 		var from := _square_name(selected_square.x, selected_square.y)
-		print("apply_move ", from, target)
-		chess_session.apply_move(from + target)
+		var moving_piece: String = board[selected_square.x][selected_square.y]
+		var uci_move := from + target # a7a8q is the uci for pawn promotion
+		if (moving_piece == "P" and row == 0) or (moving_piece == "p" and row == 7):
+			uci_move += "q"
+
+		print("apply_move ", uci_move)
+		chess_session.apply_move(uci_move)
 		# Update `board` from Rust's position here.
 		selected_square = Vector2i(-1, -1)
 		legal_targets.clear()

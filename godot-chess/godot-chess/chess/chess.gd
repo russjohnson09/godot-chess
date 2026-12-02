@@ -21,17 +21,18 @@ func _ready() -> void:
 	
 	
 	var get_greeting = $RustGreeter.greet("hi")
-	get_greeting = chess_session.get_fen()
-	
-	print(get_greeting)
-	
-	
+	get_greeting = chess_session.get_fen()	
 	
 	
 	label.text = get_greeting
 	
 	
 	pass
+	
+func _process(delta):
+	var fen = chess_session.get_fen()
+	if fen != $TextEdit.text:
+		$TextEdit.text = chess_session.get_fen()
 
 
 func _on_button_pressed() -> void:
