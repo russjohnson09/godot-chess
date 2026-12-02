@@ -39,8 +39,8 @@ impl IRefCounted for SineSynth {
                 let mut samples_left = 0_i64;
                 let gain = 0.2_f64;
 
-                let attack_samples = (0.005 * SAMPLE_RATE) as i64; // 5 ms
-                let release_samples = (0.030 * SAMPLE_RATE) as i64; // 30 ms
+                let attack_samples = (0.015 * SAMPLE_RATE) as i64; // 15 ms
+                let release_samples = (0.150 * SAMPLE_RATE) as i64; // 150 ms
 
                 let mut attack_left = 0_i64;
                 let mut sustain_left = 0_i64;
