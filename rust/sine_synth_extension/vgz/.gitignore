@@ -1,0 +1,5 @@
+
+
+#gzip -dc 01\ Title.vgz > sonic-title.vgm
+
+*.vgm
