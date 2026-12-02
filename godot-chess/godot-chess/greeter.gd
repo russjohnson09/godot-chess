@@ -5,6 +5,8 @@ extends Node2D
 var chess_session = ChessSession.new()
 #var chess_session = ClassDB.instantiate("ChessSession")
 
+var db_path := OS.get_user_data_dir().path_join("game.sqlite")
+
 
 func _ready() -> void:
 	
@@ -21,7 +23,29 @@ func _ready() -> void:
 	print(get_greeting)
 	
 	
+	
+	
 	label.text = get_greeting
 	
 	
 	pass
+
+
+func _on_button_pressed() -> void:
+	
+	var move = chess_session.get_move()
+	print("next move ", move)
+	chess_session.apply_move(move)
+	
+	label.text = chess_session.get_fen()
+
+	pass # Replace with function body.
+
+
+func _on_save_btn_pressed() -> void:
+	
+	print(db_path)
+	chess_session.save(db_path)
+
+	
+	pass # Replace with function body.
