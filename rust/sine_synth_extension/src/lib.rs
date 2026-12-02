@@ -39,6 +39,14 @@ impl IRefCounted for SineSynth {
                 let mut samples_left = 0_i64;
                 let gain = 0.2_f64;
 
+                let attack_samples = (0.005 * SAMPLE_RATE) as i64; // 5 ms
+                let release_samples = (0.030 * SAMPLE_RATE) as i64; // 30 ms
+
+                let mut attack_left = 0_i64;
+                let mut sustain_left = 0_i64;
+                let mut release_left = 0_i64;
+                let mut release_start_level = 0.0_f64;
+
                 loop {
                     // Apply any pending note commands.
                     while let Ok(command) = command_rx.try_recv() {
@@ -53,6 +61,11 @@ impl IRefCounted for SineSynth {
                                 phase_step = TAU * frequency / SAMPLE_RATE;
                                 samples_left =
                                     (duration_seconds.max(0.0) * SAMPLE_RATE) as i64;
+                                
+                                attack_left = attack_samples.max(1);
+                                sustain_left = (duration_seconds.max(0.0) * SAMPLE_RATE) as i64;
+                                release_left = 0;
+                                release_start_level = 0.0;
                             }
                         }
                     }
@@ -60,10 +73,32 @@ impl IRefCounted for SineSynth {
                     let mut block = Vec::with_capacity(BLOCK_SIZE);
 
                     for _ in 0..BLOCK_SIZE {
-                        let sample = if samples_left > 0 {
-                            let value = (phase.sin() * gain) as f32;
+                        let envelope = if attack_left > 0 {
+                            // Rise from silence to full level.
+                            let level = 1.0 - attack_left as f64 / attack_samples.max(1) as f64;
+                            attack_left -= 1;
+                            level
+                        } else if sustain_left > 0 {
+                            sustain_left -= 1;
+                            1.0
+                        } else if release_left > 0 {
+                            // Fade from the level captured when release began to silence.
+                            let level =
+                                release_start_level * release_left as f64 / release_samples.max(1) as f64;
+                            release_left -= 1;
+                            level
+                        } else if release_start_level == 0.0 && attack_samples > 0 {
+                            // Start the release once, after the attack and sustain phases.
+                            release_start_level = 1.0;
+                            release_left = release_samples;
+                            1.0
+                        } else {
+                            0.0
+                        };
+
+                        let sample = if envelope > 0.0 {
+                            let value = (phase.sin() * gain * envelope) as f32;
                             phase = (phase + phase_step) % TAU;
-                            samples_left -= 1;
                             value
                         } else {
                             0.0
