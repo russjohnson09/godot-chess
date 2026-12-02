@@ -7,7 +7,7 @@ on:
       - "rust/example_extension/**"
       - "rust/chess_extension/**"
       - ".github/workflows/build-extensions.yml"
-    branches: [main, feat/rust-godot-extension]
+    branches: [main, feat/rust-godot-extension, feat/update-chess]
 
 jobs:
   build:
