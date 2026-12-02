@@ -58,7 +58,6 @@ impl IRefCounted for SineSynth {
                             } => {
                                 let frequency =
                                     440.0 * 2.0_f64.powf((midi_note as f64 - 69.0) / 12.0);
-                                phase = 0.0;
                                 phase_step = TAU * frequency / SAMPLE_RATE;
                                 samples_left =
                                     (duration_seconds.max(0.0) * SAMPLE_RATE) as i64;
@@ -76,22 +75,22 @@ impl IRefCounted for SineSynth {
 
                     for _ in 0..BLOCK_SIZE {
                         let envelope = if attack_left > 0 {
-                            let level = 1.0 - attack_left as f64 / attack_samples.max(1) as f64;
+                            let progress = 1.0 - attack_left as f64 / attack_samples.max(1) as f64;
                             attack_left -= 1;
-                            level
+                            0.5 - 0.5 * (std::f64::consts::PI * progress).cos()
                         } else if sustain_left > 0 {
                             sustain_left -= 1;
                             1.0
                         } else if !release_started {
                             release_started = true;
                             release_start_level = 1.0;
-                            release_left = release_samples;
+                            release_left = release_samples.max(1);
                             1.0
                         } else if release_left > 0 {
-                            let level =
-                                release_start_level * release_left as f64 / release_samples.max(1) as f64;
+                            let progress = 1.0 - release_left as f64 / release_samples.max(1) as f64;
                             release_left -= 1;
-                            level
+                            release_start_level
+                                * (0.5 + 0.5 * (std::f64::consts::PI * progress).cos())
                         } else {
                             0.0
                         };

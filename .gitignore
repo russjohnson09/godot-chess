@@ -366,3 +366,6 @@ key
 
 
 screenshots
+
+!rust/
+!rust/**
