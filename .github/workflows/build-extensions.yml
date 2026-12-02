@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         extension_path:
-          # - rust/example_extension
+          - rust/example_extension
           - rust/chess_extension
         include:
           - name: android-arm64
@@ -49,9 +49,14 @@ jobs:
         run: cargo ndk -t arm64-v8a build --release
         working-directory: ${{ matrix.extension_path }}
 
+      - name: Extract short name
+        id: short-name
+        shell: bash
+        run: echo "NAME=$(basename ${{ matrix.extension_path }})" >> $GITHUB_OUTPUT
+
       - name: Upload native library
         uses: actions/upload-artifact@v4
         with:
-          name: godot-extension-${{ matrix.extension_path }}-${{ matrix.name }}
+          name: godot-extension-${{ steps.short-name.outputs.NAME }}-${{ matrix.name }}
           path: ${{ matrix.extension_path }}/target/${{ matrix.target }}/release/*.${{ matrix.extension }}
           if-no-files-found: error
