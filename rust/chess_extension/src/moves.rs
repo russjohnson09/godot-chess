@@ -1,4 +1,4 @@
-use chess::{Board, Game, ChessMove, Square, MoveGen, Rank, File};
+use chess::{Square, MoveGen, Rank, File};
 
 
 // I want to keep the bulk of the chess logic separate from godot.
