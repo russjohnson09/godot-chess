@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         extension_path:
-          - rust/example_extension
+          # - rust/example_extension
           - rust/chess_extension
         include:
           - name: android-arm64
