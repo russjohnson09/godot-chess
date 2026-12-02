@@ -46,6 +46,7 @@ impl IRefCounted for SineSynth {
                 let mut sustain_left = 0_i64;
                 let mut release_left = 0_i64;
                 let mut release_start_level = 0.0_f64;
+                let mut release_started = false;
 
                 loop {
                     // Apply any pending note commands.
@@ -66,6 +67,7 @@ impl IRefCounted for SineSynth {
                                 sustain_left = (duration_seconds.max(0.0) * SAMPLE_RATE) as i64;
                                 release_left = 0;
                                 release_start_level = 0.0;
+                                release_started = false;
                             }
                         }
                     }
@@ -74,24 +76,22 @@ impl IRefCounted for SineSynth {
 
                     for _ in 0..BLOCK_SIZE {
                         let envelope = if attack_left > 0 {
-                            // Rise from silence to full level.
                             let level = 1.0 - attack_left as f64 / attack_samples.max(1) as f64;
                             attack_left -= 1;
                             level
                         } else if sustain_left > 0 {
                             sustain_left -= 1;
                             1.0
+                        } else if !release_started {
+                            release_started = true;
+                            release_start_level = 1.0;
+                            release_left = release_samples;
+                            1.0
                         } else if release_left > 0 {
-                            // Fade from the level captured when release began to silence.
                             let level =
                                 release_start_level * release_left as f64 / release_samples.max(1) as f64;
                             release_left -= 1;
                             level
-                        } else if release_start_level == 0.0 && attack_samples > 0 {
-                            // Start the release once, after the attack and sustain phases.
-                            release_start_level = 1.0;
-                            release_left = release_samples;
-                            1.0
                         } else {
                             0.0
                         };
