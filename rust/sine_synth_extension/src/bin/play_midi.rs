@@ -40,35 +40,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut core = SineSynthCore::new(SAMPLE_RATE as f64);
     let mut samples = Vec::<f32>::new();
     let mut cursor_seconds = 0.0;
+    let mut previous_midi_end = 0.0;
 
-    for (midi_note, start_seconds, duration_seconds) in notes {
-        // This simple synth has one voice, so it cannot play overlapping notes.
-        if start_seconds < cursor_seconds {
+    for (i, &(midi_note, start_seconds, duration_seconds)) in notes.iter().enumerate() {
+        // Reject only overlapping MIDI note durations, not overlapping release tails.
+        if start_seconds < previous_midi_end {
             return Err(format!(
-                "Overlapping notes are unsupported by this monophonic synth (note {midi_note})"
-            )
-            .into());
+                "Overlapping MIDI notes are unsupported by this monophonic synth (note {midi_note})"
+            ).into());
         }
 
         let silence_frames =
-            ((start_seconds - cursor_seconds) * SAMPLE_RATE as f64).round() as usize;
+            ((start_seconds - cursor_seconds).max(0.0) * SAMPLE_RATE as f64).round() as usize;
         append_stereo(&mut samples, core.render_block(silence_frames));
 
         core.note_on(midi_note as i32, duration_seconds);
 
-        let note_frames = ((duration_seconds
+        let natural_note_frames = ((duration_seconds
             + ATTACK_SECONDS
             + RELEASE_SECONDS
             + 0.01)
             * SAMPLE_RATE as f64)
             .ceil() as usize;
 
-        append_stereo(&mut samples, core.render_block(note_frames));
+        // If another note starts before this one's release finishes, truncate the
+        // release at the next onset rather than shifting the next note late.
+        let frames_until_next_note = notes.get(i + 1).map(|next| {
+            ((next.1 - start_seconds).max(0.0) * SAMPLE_RATE as f64).round() as usize
+        });
 
-        cursor_seconds = start_seconds
-            + duration_seconds
-            + ATTACK_SECONDS
-            + RELEASE_SECONDS;
+        let frames_to_render = frames_until_next_note
+            .map(|next_frames| natural_note_frames.min(next_frames))
+            .unwrap_or(natural_note_frames);
+
+        append_stereo(&mut samples, core.render_block(frames_to_render));
+
+        cursor_seconds = start_seconds + frames_to_render as f64 / SAMPLE_RATE as f64;
+        previous_midi_end = start_seconds + duration_seconds;
     }
 
     let source = SamplesBuffer::new(
