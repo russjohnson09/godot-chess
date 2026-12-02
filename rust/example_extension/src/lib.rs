@@ -1,3 +1,5 @@
+use chess::{Board, BoardStatus, ChessMove, Color, Game, MoveGen, Piece, Square};
+
 use godot::prelude::*;
 
 struct MyExtension;
@@ -25,10 +27,19 @@ impl RustGreeter {
     fn greet(&self, name: GString) -> GString {
         make_greeting(&name.to_string()).into()
     }
+
+    #[func]
+    fn get_fen(&self) -> GString {
+        get_fen().into()
+    }
+}
+
+fn get_fen() -> String {
+    format!("hihihiihihihihi")
 }
 
 fn make_greeting(name: &str) -> String {
-    format!("Hello, {name}!")
+    format!("hihihiihihihihi, {name}!")
 }
 
 #[cfg(test)]

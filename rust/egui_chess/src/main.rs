@@ -1,5 +1,37 @@
-use chess::{Board, BoardStatus, ChessMove, Color, MoveGen, Piece, Square};
+use chess::{Board, BoardStatus, ChessMove, Color, Game, MoveGen, Piece, Square};
 use eframe::egui;
+
+
+use pleco::{
+    bot_prelude::{AlphaBetaSearcher, Searcher},
+    Board as PlecoBoard,
+};
+
+fn choose_pleco_move(chess_board: &chess::Board, depth: u16) -> Option<String> {
+    // The `chess` crate's board string may omit FEN's halfmove/fullmove fields.
+    let fen = chess_board.to_string();
+    let fields: Vec<_> = fen.split_whitespace().collect();
+    let fen = if fields.len() == 4 {
+        format!("{fen} 0 1")
+    } else {
+        fen
+    };
+
+    let pleco_board = PlecoBoard::from_fen(&fen).ok()?;
+
+    // Avoid asking the searcher for a move in a finished position.
+    if pleco_board.generate_moves().is_empty() {
+        return None;
+    }
+
+    let best = AlphaBetaSearcher::best_move(pleco_board, depth);
+    Some(best.stringify())
+}
+
+
+// https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation
+
+// https://github.com/christianytan/fenpix
 
 // https://www.chessvariants.com/d.font/
 // https://www.dafont.com/chess.font
@@ -14,8 +46,10 @@ fn main() -> eframe::Result<()> {
 }
 
 struct ChessApp {
+    game_uuid: String,
     fonts_loaded: bool,
     board: Board,
+    game: Game,
     selected: Option<Square>,
     legal_targets: Vec<Square>,
 }
@@ -23,7 +57,9 @@ struct ChessApp {
 impl Default for ChessApp {
     fn default() -> Self {
         Self {
+            game_uuid: uuid::Uuid::new_v4().to_string(),
             board: Board::default(),
+            game: Game::new(),
             selected: None,
             legal_targets: Vec::new(),
             fonts_loaded: false,
@@ -38,6 +74,22 @@ impl ChessApp {
     }
 
     fn click_square(&mut self, square: Square) {
+        // TODO player / cpu can be black or white right now player is always white
+        if Color::White != self.board.side_to_move() {
+            println!("not your move");
+            return;
+        }
+        // println!("click_square");
+        let side_to_move = self.board.side_to_move();
+        let color_on = self.board.color_on(square);
+        println!("click_square: {square} {color_on:?} {side_to_move:?}");
+        // println!("{square:?}");
+        // println!("click_square: {square}");
+        // println!("click_square: {from}");
+        // println!("click_square: {self.selected}");
+
+        // run if self.selected is set, sets the self.selected value to from not by reference
+        // So this only runs after a piece is selected
         if let Some(from) = self.selected {
             // Clicking a legal destination makes the move.
             if self.legal_targets.contains(&square) {
@@ -52,8 +104,35 @@ impl ChessApp {
                 };
                 // Default promotion choice: queen.
                 let chess_move = ChessMove::new(from, square, promotion);
-                self.board = self.board.make_move_new(chess_move);
+                self.game.make_move(chess_move);
+                self.board = self.game.current_position();
                 self.clear_selection();
+                println!("legal move made");
+                // println!("{:?}", self.board);
+                // let fen = format!("{:?}", self.game.current_position());
+                let fen = self.game.current_position().to_string();
+
+                println!("{fen}");
+                for action in self.game.actions() {
+                    println!("{action:?}");
+                }
+
+                // let uci_move = self.choose_move(fen.as_str());
+
+                // println!("{uci_move:?}");
+                // choose_pleco_move
+                if let Some(uci_move) = choose_pleco_move(&self.board, 4) {
+                    println!("Pleco chose: {uci_move}");
+                    // Apply the move to your `chess` crate board here.
+                    let chess_move: ChessMove = uci_move.parse()
+                        .expect("Invalid UCI move");
+
+                    println!("{chess_move:?}");
+                    self.game.make_move(chess_move);
+                    self.board = self.game.current_position();
+                    self.clear_selection();
+                }
+
                 return;
             }
 
@@ -63,8 +142,12 @@ impl ChessApp {
             } else {
                 self.clear_selection();
             }
-        } else if self.board.color_on(square) == Some(self.board.side_to_move()) {
+        } else if color_on == Some(self.board.side_to_move()) {
+            // board.color_on detects the color of the peice on that square.
             self.select(square);
+        } else {
+            println!("not a legal move or peice");
+            // println!("click_square: {from}")
         }
     }
 
@@ -74,6 +157,51 @@ impl ChessApp {
             .filter(|mv| mv.get_source() == square)
             .map(|mv| mv.get_dest())
             .collect();
+    }
+
+    fn choose_move(&mut self, fen: &str) -> Option<String> {
+        println!("choose_move");
+        // pleco is a placeholder
+        // https://sfleischman105.github.io/2017/10/26/creating-a-chess-engine.html
+        let board = pleco::Board::from_fen(fen).ok()?;
+        let moves = board.generate_moves();
+
+        moves.iter().next().map(|mv| mv.stringify())
+    }
+
+    fn save_game_to_db(
+        &self,
+        db_path: &str,
+) -> Result<&str, Box<dyn std::error::Error>> {
+        let conn = rusqlite::Connection::open(db_path)?;
+
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS games (
+                id          TEXT PRIMARY KEY NOT NULL,
+                current_fen TEXT NOT NULL,
+                moves_json  TEXT NOT NULL,
+                created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )",
+            [],
+        )?;
+
+        // let id = self.game_uuid;
+        // let moves_json = serde_json::to_string(&self.move_history)?;
+        let current_fen = self.board.to_string();
+        let moves_json = "";
+
+        conn.execute(
+            "INSERT INTO games (id, current_fen, moves_json)
+            VALUES (?1, ?2, ?3)
+                 ON CONFLICT(id) DO UPDATE SET
+                    current_fen = excluded.current_fen,
+                    moves_json  = excluded.moves_json,
+                    updated_at  = CURRENT_TIMESTAMP",
+            rusqlite::params![self.game_uuid.as_str(), current_fen, moves_json],
+        )?;
+
+        Ok(self.game_uuid.as_str())
     }
 }
 
@@ -135,7 +263,9 @@ impl eframe::App for ChessApp {
         }
 
 
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::central_panel(ui.style()).fill(egui::Color32::WHITE))
+            .show(ui, |ui| {
             ui.heading("Rust Chess");
 
             let status = match self.board.status() {
@@ -183,7 +313,7 @@ impl eframe::App for ChessApp {
                             }
 
                             let button =
-                                egui::Button::new(egui::RichText::new(piece_text).size(34.0))
+                                egui::Button::new(egui::RichText::new(piece_text).size(34.0).color(egui::Color32::BLACK))
                                     .fill(color)
                                     .min_size(egui::vec2(52.0, 52.0));
 
@@ -197,8 +327,22 @@ impl eframe::App for ChessApp {
 
             ui.add_space(8.0);
             if ui.button("New game").clicked() {
-                self.board = Board::default();
+                self.game = Game::new();
+                self.board = self.game.current_position();
                 self.clear_selection();
+            }
+
+            if ui.button("Save game").clicked() {
+                // self.game = Game::new();
+                // self.board = self.game.current_position();
+                // self.clear_selection();
+                let result = self.save_game_to_db("./games.sqlite");
+                let save_status = Some(match result {
+                    Ok(id) => format!("Game saved: {id}"),
+                    Err(err) => format!("Save failed: {err}"),
+                });
+                // self.save_status
+                println!("{save_status:?}")
             }
         });
     }
@@ -218,5 +362,25 @@ fn piece_symbol(piece: Piece, color: Color) -> &'static str {
         (Color::Black, Piece::Bishop) => "♝",
         (Color::Black, Piece::Knight) => "♞",
         (Color::Black, Piece::Pawn) => "♟",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::App;
+
+    #[test]
+    fn chess_ui_snapshot() {
+        let mut app = ChessApp::default();
+        let mut harness = egui_kittest::Harness::builder()
+            .with_accessibility_check(false)
+            .build_ui(move |ui| {
+                let mut frame = eframe::Frame::_new_kittest();
+                app.ui(ui, &mut frame);
+            });
+        harness.set_size([800.0, 600.0].into());
+        harness.run();
+        harness.snapshot("chessboard");
     }
 }

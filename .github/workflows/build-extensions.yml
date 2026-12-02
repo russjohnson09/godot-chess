@@ -5,32 +5,21 @@ on:
   push:
     paths:
       - "rust/example_extension/**"
+      - "rust/chess_extension/**"
       - ".github/workflows/build-extensions.yml"
-    branches: [main, feat/rust-godot-extension]
+    branches: [main, feat/rust-godot-extension, feat/update-chess]
 
 jobs:
   build:
-    name: Build ${{ matrix.name }}
+    name: Build ${{ matrix.extension_path }} (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
-    defaults:
-      run:
-        working-directory: rust/example_extension
     strategy:
       fail-fast: false
       matrix:
+        extension_path:
+          - rust/example_extension
+          - rust/chess_extension
         include:
-          # I don't normally need all three just the android one.
-          # I do most of my testing in windows and I just run cargo build directly there.
-          # - name: windows-x86_64
-          #   runner: windows-latest
-          #   target: x86_64-pc-windows-msvc
-          #   extension: dll
-
-          # - name: ubuntu-x86_64
-          #   runner: ubuntu-latest
-          #   target: x86_64-unknown-linux-gnu
-          #   extension: so
-
           - name: android-arm64
             runner: ubuntu-latest
             target: aarch64-linux-android
@@ -55,19 +44,19 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           cargo install cargo-ndk --locked
 
-      - name: Build Windows and Ubuntu
-        if: matrix.name != 'android-arm64'
-        run: cargo build --release --target ${{ matrix.target }}
-
       - name: Build Android
         if: matrix.name == 'android-arm64'
         run: cargo ndk -t arm64-v8a build --release
+        working-directory: ${{ matrix.extension_path }}
+
+      - name: Extract short name
+        id: short-name
+        shell: bash
+        run: echo "NAME=$(basename ${{ matrix.extension_path }})" >> $GITHUB_OUTPUT
 
       - name: Upload native library
         uses: actions/upload-artifact@v4
         with:
-          name: godot-extension-${{ matrix.name }}
-          # path: target/${{ matrix.target }}/release/*.${{ matrix.extension }}
-          # That path is relative to the repository root, unlike the run steps’ working directory.
-          path: rust/example_extension/target/${{ matrix.target }}/release/*.${{ matrix.extension }}
+          name: godot-extension-${{ steps.short-name.outputs.NAME }}-${{ matrix.name }}
+          path: ${{ matrix.extension_path }}/target/${{ matrix.target }}/release/*.${{ matrix.extension }}
           if-no-files-found: error

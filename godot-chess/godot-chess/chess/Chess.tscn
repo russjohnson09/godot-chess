@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://bf1q0dpbp438d"]
+
+[ext_resource type="Script" uid="uid://b6ah8r4uknchc" path="res://chess/chess.gd" id="1_kkte8"]
+[ext_resource type="Script" uid="uid://c78u2rd1lhn6d" path="res://chess/control.gd" id="2_em6dy"]
+
+[node name="Chess" type="Node2D" unique_id=601142562]
+script = ExtResource("1_kkte8")
+
+[node name="RustGreeter" type="RustGreeter" parent="." unique_id=149762809]
+
+[node name="Label" type="Label" parent="." unique_id=737351922]
+offset_left = 775.0
+offset_top = 387.0
+offset_right = 815.0
+offset_bottom = 410.0
+
+[node name="Button" type="Button" parent="." unique_id=1830872616]
+offset_left = 231.0
+offset_top = 971.0
+offset_right = 375.0
+offset_bottom = 1028.0
+text = "Next Move"
+
+[node name="SaveBtn" type="Button" parent="." unique_id=686104377]
+offset_left = 451.0
+offset_top = 966.0
+offset_right = 585.0
+offset_bottom = 1021.0
+
+[node name="Control" type="Control" parent="." unique_id=1229592687]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 50.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_em6dy")
+
+[node name="MarginContainer" type="MarginContainer" parent="Control" unique_id=1444499382]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="AspectRatioContainer" type="AspectRatioContainer" parent="Control/MarginContainer" unique_id=1977939673]
+layout_mode = 2
+stretch_mode = 0
+
+[node name="Grid" type="GridContainer" parent="Control/MarginContainer/AspectRatioContainer" unique_id=41957525]
+layout_mode = 2
+columns = 8
+
+[node name="TextEdit" type="TextEdit" parent="." unique_id=1364757136]
+offset_left = 152.0
+offset_top = 763.0
+offset_right = 446.0
+offset_bottom = 828.0
+
+[node name="AITimer" type="Timer" parent="." unique_id=84489073]
+wait_time = 0.5
+autostart = true
+
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="SaveBtn" to="." method="_on_save_btn_pressed"]
+[connection signal="timeout" from="AITimer" to="." method="_on_ai_timer_timeout"]

@@ -1,5 +1,6 @@
 # Test
 ```
+UPDATE_SNAPSHOTS=true cargo test
 cargo test
 ```
 
