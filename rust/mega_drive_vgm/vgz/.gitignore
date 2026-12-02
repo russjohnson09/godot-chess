@@ -2,4 +2,8 @@
 
 #gzip -dc 01\ Title.vgz > sonic-title.vgm
 
+# csplay sonic-title.vgm sonic-title.wav
+# cargo install --git https://github.com/h1romas4/chipstream --bin csplay --locked cstools
+
 *.vgm
+*.wav

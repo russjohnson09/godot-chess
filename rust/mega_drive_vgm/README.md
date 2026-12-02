@@ -52,3 +52,6 @@ https://duck.ai/?chatID=d1ca135a-4a13-4db1-ad38-e59015825cdc
 
 cargo install --git https://github.com/h1romas4/chipstream --bin csplay --locked cstools
 csplay song.vgm song.wav
+
+
+https://github.com/RustAudio/cpal/blob/master/src/host/wasapi/device.rs
