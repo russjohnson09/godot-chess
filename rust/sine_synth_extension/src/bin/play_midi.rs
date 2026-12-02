@@ -16,6 +16,9 @@ const TEMPO_MICROSECONDS_PER_BEAT: f64 = 500_000.0; // 120 BPM
 const ATTACK_SECONDS: f64 = 0.015;
 const RELEASE_SECONDS: f64 = 0.150;
 
+
+// https://miditoolbox.com/player
+// cargo run --features audio-test --bin play_midi -- twinkle.mid
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args_os()
         .nth(1)
