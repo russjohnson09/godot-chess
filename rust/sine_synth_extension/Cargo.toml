@@ -10,3 +10,14 @@ crate-type = ["cdylib"]
 godot = "0.2"
 crossbeam-channel = "0.5"
 hound = "3"
+rodio = { version = "0.23", optional = true }
+midly = "0.5"
+sakuramml = "0.2.2"
+
+[features]
+audio-test = ["dep:rodio"]
+
+[[bin]]
+name = "play_a4"
+path = "src/bin/play_a4.rs"
+required-features = ["audio-test"]
