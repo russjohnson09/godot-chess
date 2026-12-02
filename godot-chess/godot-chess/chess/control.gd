@@ -48,6 +48,10 @@ var chess_session: ChessSession
 
 func set_chess_session(session: ChessSession) -> void:
 	chess_session = session
+#	set fen to position that allows castling
+	var castle_fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+	chess_session.set_fen(castle_fen)
+	_refresh_board()
 	
 func _square_name(row: int, col: int) -> String:
 	return char("a".unicode_at(0) + col) + str(8 - row)
@@ -70,11 +74,17 @@ func _ready() -> void:
 			square.add_child(piece_image)
 			
 			grid.add_child(square)
-	_refresh_board()
+	#_refresh_board()
 
 func _refresh_board() -> void:
-	board = fen_to_board("rnbqkbnr/ppPppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq")
+	# I'd like to do more unique animations and sound effects at some point.
+	# For now this just refreshes the board from the current fen.
 	board = fen_to_board(chess_session.get_fen())
+	var fen_fields := chess_session.get_fen().split(" ", false)
+	var checked_king := "K" if fen_fields.size() > 1 and fen_fields[1] == "w" else "k"
+	var in_check := chess_session.is_in_check()
+	var checkmate := chess_session.is_checkmate()
+	
 	for row in range(8):
 		for col in range(8):
 			var square: Button = grid.get_child(row * 8 + col)
@@ -90,6 +100,14 @@ func _refresh_board() -> void:
 				piece_image.texture = null
 				
 			var color := Color("#f0d9b5") if (row + col) % 2 == 0 else Color("#b58863")
+			var square_name := _square_name(row, col)
+			if in_check and piece == checked_king:
+				color = Color("#8b1e1e") if checkmate else Color("#d94f4f")
+			elif Vector2i(row, col) == selected_square:
+				color = Color("#e6c84f")
+			elif square_name in legal_targets:
+				color = Color("#a7c957")
+			
 			square.add_theme_stylebox_override("normal", _square_style(color))
 
 func _square_style(color: Color) -> StyleBoxFlat:
@@ -115,10 +133,17 @@ func _on_square_clicked(row: int, col: int) -> void:
 		print("apply_move ", from, target)
 		chess_session.apply_move(from + target)
 		# Update `board` from Rust's position here.
+		selected_square = Vector2i(-1, -1)
+		legal_targets.clear()
 	elif board[row][col] != "":
-		# Select the newly clicked piece instead.
-		selected_square = Vector2i(row, col)
-		legal_targets = chess_session.legal_moves_from(row, col)
+		# allow deselect by double clicking
+		if selected_square.x != -1:
+			selected_square = Vector2i(-1, -1)
+			legal_targets.clear()
+		else:
+			# Select the newly clicked piece instead.
+			selected_square = Vector2i(row, col)
+			legal_targets = chess_session.legal_moves_from(row, col)
 	else:
 		selected_square = Vector2i(-1, -1)
 		legal_targets.clear()

@@ -45,9 +45,38 @@ impl ChessSession {
     }
 
     #[func]
+    fn set_fen(&mut self, fen: GString) -> bool {
+        let fen = fen.to_string();
+
+        match fen.parse::<Game>() {
+            Ok(game) => {
+                self.game = game;
+                true
+            }
+            Err(err) => {
+                godot_error!("Invalid FEN: {err}");
+                false
+            }
+        }
+    }
+
+    #[func]
     fn get_fen(&self) -> String {
         let board = self.game.current_position();
         board.to_string()
+    }
+
+    #[func]
+    fn is_in_check(&self) -> bool {
+        self.game.current_position().checkers().popcnt() > 0
+    }
+
+    #[func]
+    fn is_checkmate(&self) -> bool {
+        let board = self.game.current_position();
+        let in_check = board.checkers().popcnt() > 0;
+
+        in_check && chess::MoveGen::new_legal(&board).next().is_none()
     }
 
     #[func]
