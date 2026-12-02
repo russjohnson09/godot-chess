@@ -9,7 +9,6 @@ func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate = SAMPLE_RATE
 	generator.buffer_length = 0.2
-	#generator.buffer_length = 1.0
 
 	stream = generator
 
