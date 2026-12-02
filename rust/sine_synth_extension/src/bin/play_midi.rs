@@ -92,6 +92,27 @@ fn append_stereo(destination: &mut Vec<f32>, frames: Vec<(f32, f32)>) {
     }
 }
 
+fn finish_note(
+    pitch: u8,
+    end_tick: u64,
+    ticks_per_beat: f64,
+    note_starts: &mut HashMap<u8, Vec<u64>>,
+    notes: &mut Vec<(u8, f64, f64)>,
+) {
+    if let Some(starts) = note_starts.get_mut(&pitch) {
+        if let Some(start_tick) = starts.pop() {
+            let start_seconds = ticks_to_seconds(start_tick, ticks_per_beat);
+            let end_seconds = ticks_to_seconds(end_tick, ticks_per_beat);
+
+            notes.push((
+                pitch,
+                start_seconds,
+                (end_seconds - start_seconds).max(0.0),
+            ));
+        }
+    }
+}
+
 fn extract_notes(
     smf: &Smf<'_>,
     ticks_per_beat: f64,
@@ -113,24 +134,27 @@ fn extract_notes(
                             .or_default()
                             .push(absolute_tick);
                     }
-                    MidiMessage::NoteOff { key, .. }
-                    | MidiMessage::NoteOn { key, vel }
-                        if matches!(message, MidiMessage::NoteOff { .. })
-                            || vel.as_int() == 0 =>
-                    {
-                        let pitch = key.as_int();
-                        if let Some(starts) = note_starts.get_mut(&pitch) {
-                            if let Some(start_tick) = starts.pop() {
-                                let start_seconds = ticks_to_seconds(start_tick, ticks_per_beat);
-                                let end_seconds = ticks_to_seconds(absolute_tick, ticks_per_beat);
-                                notes.push((
-                                    pitch,
-                                    start_seconds,
-                                    (end_seconds - start_seconds).max(0.0),
-                                ));
-                            }
-                        }
+
+                    MidiMessage::NoteOff { key, .. } => {
+                        finish_note(
+                            key.as_int(),
+                            absolute_tick,
+                            ticks_per_beat,
+                            &mut note_starts,
+                            &mut notes,
+                        );
                     }
+
+                    MidiMessage::NoteOn { key, vel } if vel.as_int() == 0 => {
+                        finish_note(
+                            key.as_int(),
+                            absolute_tick,
+                            ticks_per_beat,
+                            &mut note_starts,
+                            &mut notes,
+                        );
+                    }
+
                     _ => {}
                 }
             }
