@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://bf1q0dpbp438d"]
+
+[ext_resource type="Script" uid="uid://b6ah8r4uknchc" path="res://chess/chess.gd" id="1_kkte8"]
+[ext_resource type="Script" uid="uid://c78u2rd1lhn6d" path="res://chess/control.gd" id="2_em6dy"]
+
+[node name="Chess" type="Node2D" unique_id=601142562]
+script = ExtResource("1_kkte8")
+
+[node name="RustGreeter" type="RustGreeter" parent="." unique_id=149762809]
+
+[node name="Label" type="Label" parent="." unique_id=737351922]
+offset_left = 775.0
+offset_top = 387.0
+offset_right = 815.0
+offset_bottom = 410.0
+
+[node name="Button" type="Button" parent="." unique_id=1830872616]
+offset_left = 794.0
+offset_top = 488.0
+offset_right = 938.0
+offset_bottom = 545.0
+text = "Next Move"
+
+[node name="SaveBtn" type="Button" parent="." unique_id=686104377]
+offset_left = 1014.0
+offset_top = 483.0
+offset_right = 1148.0
+offset_bottom = 538.0
+
+[node name="Control" type="Control" parent="." unique_id=1229592687]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("2_em6dy")
+
+[node name="Grid" type="GridContainer" parent="Control" unique_id=41957525]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="SaveBtn" to="." method="_on_save_btn_pressed"]
